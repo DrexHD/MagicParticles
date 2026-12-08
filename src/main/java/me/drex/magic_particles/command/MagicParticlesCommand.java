@@ -1,7 +1,6 @@
 package me.drex.magic_particles.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -10,14 +9,18 @@ import eu.pb4.playerdata.api.PlayerDataApi;
 import me.drex.magic_particles.particles.MagicParticle;
 import me.drex.magic_particles.particles.ParticleManager;
 import me.drex.magic_particles.util.LocalizedMessage;
-import me.lucko.fabric.api.permissions.v0.Permissions;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.PermissionLevel;
 
 import java.util.Map;
 import java.util.function.Predicate;
@@ -26,11 +29,11 @@ import static me.drex.magic_particles.MagicParticlesMod.PARTICLE;
 
 public class MagicParticlesCommand {
 
-    private static final Predicate<CommandSourceStack> ROOT_PREDICATE = Permissions.require("magic-particles.root", 2);
-    public static final SuggestionProvider<CommandSourceStack> SUGGEST_MAGIC_PARTICLES = (context, builder) -> SharedSuggestionProvider.suggest(() -> ParticleManager.particles().keySet()
+    private static final Predicate<CommandSourceStack> ROOT_PREDICATE = PermissionPredicates.require(Identifier.fromNamespaceAndPath("magic-particles", "root"), PermissionLevel.GAMEMASTERS);
+    public static final SuggestionProvider<CommandSourceStack> SUGGEST_MAGIC_PARTICLES = SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest((() -> ParticleManager.particles().keySet()
         .stream()
-        .filter(id -> Permissions.check(context.getSource(), "magic-particles.particle." + id, true))
-        .iterator(), builder);
+        .filter(id -> context.getSource().checkPermission(Identifier.fromNamespaceAndPath("magic-particles", "particle/" + id), true))
+        .iterator()), builder));
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralCommandNode<CommandSourceStack> rootNode = dispatcher.register(
@@ -38,18 +41,18 @@ public class MagicParticlesCommand {
                 .executes(MagicParticlesCommand::sendList)
                 .then(
                     Commands.literal("set")
-                        .requires(Permissions.require("magic-particles.particle", 2))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath("magic-particles", "particle"), PermissionLevel.GAMEMASTERS))
                         .then(
-                            Commands.argument("particle", StringArgumentType.string()).suggests(SUGGEST_MAGIC_PARTICLES)
+                            Commands.argument("particle", StringArgument.string()).suggests(SUGGEST_MAGIC_PARTICLES)
                                 .executes(MagicParticlesCommand::setParticle)
                         )
                 ).then(
                     Commands.literal("disable")
-                        .requires(Permissions.require("magic-particles.disable", 2))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath("magic-particles", "disable"), PermissionLevel.GAMEMASTERS))
                         .executes(MagicParticlesCommand::disable)
                 ).then(
                     Commands.literal("reload")
-                        .requires(Permissions.require("magic-particles.reload", 2))
+                        .requires(PermissionPredicates.require(Identifier.fromNamespaceAndPath("magic-particles", "reload"), PermissionLevel.GAMEMASTERS))
                         .executes(MagicParticlesCommand::reload)
                 )
         );
@@ -90,13 +93,13 @@ public class MagicParticlesCommand {
     }
 
     private static int setParticle(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        String particle = StringArgumentType.getString(ctx, "particle");
+        String particle = StringArgument.getString(ctx, "particle");
         if (!ParticleManager.particles().containsKey(particle)) {
             ctx.getSource().sendFailure(LocalizedMessage.localized("text.magic_particles.unknown", ctx.getSource()));
             return 0;
         }
         String name = ParticleManager.particles().get(particle).name();
-        if (!Permissions.check(ctx.getSource(), "magic-particles.particle." + particle, true)) {
+        if (!ctx.getSource().checkPermission(Identifier.fromNamespaceAndPath("magic-particles", "particle/" + particle), true)) {
             ctx.getSource().sendFailure(LocalizedMessage.localized("text.magic_particles.missing_permission", Map.of(
                 "id", Component.literal(particle),
                 "name", Component.literal(name)
