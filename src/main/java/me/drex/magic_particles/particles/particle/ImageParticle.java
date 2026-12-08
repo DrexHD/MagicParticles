@@ -5,15 +5,12 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import me.drex.magic_particles.codec.CustomCodecs;
 import me.drex.magic_particles.particles.ParticleManager;
-import net.minecraft.util.Util;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.resources.Identifier;
-//? if >= 1.21.2 {
 import net.minecraft.util.ARGB;
-//?}
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.phys.Vec2;
@@ -24,18 +21,9 @@ import org.joml.Vector3f;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-//? if < 1.21.5 {
-//import java.util.List;
-//? }
 import java.util.function.Consumer;
 
 public class ImageParticle extends AbstractParticle {
-
-    //? if < 1.21.5 {
-    /*public static final Codec<Vec2> VEC_2_CODEC = Codec.FLOAT
-                .listOf()
-                .comapFlatMap(list -> Util.fixedSize(list, 2).map(listx -> new Vec2(listx.getFirst(), listx.get(1))), vec2 -> List.of(vec2.x, vec2.y));
-    *///?}
 
     public static final Identifier LOCATION = Identifier.withDefaultNamespace("image");
     public static final MapCodec<ImageParticle> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -46,11 +34,7 @@ public class ImageParticle extends AbstractParticle {
         Vec3.CODEC.optionalFieldOf("pos", Vec3.ZERO).forGetter(ImageParticle::pos),
         CustomCodecs.ANCHOR.optionalFieldOf("anchor", EntityAnchorArgument.Anchor.FEET).forGetter(ImageParticle::anchor),
         Vec3.CODEC.optionalFieldOf("origin", Vec3.ZERO).forGetter(ImageParticle::origin),
-        //? if >= 1.21.5 {
         Vec2.CODEC.optionalFieldOf("rotation", Vec2.ZERO).forGetter(ImageParticle::rotation),
-        //?} else {
-        /*VEC_2_CODEC.optionalFieldOf("rotation", Vec2.ZERO).forGetter(ImageParticle::rotation),
-         *///?}
         Display.BillboardConstraints.CODEC.optionalFieldOf("billboard", Display.BillboardConstraints.FIXED).forGetter(ImageParticle::billboard)
     ).apply(instance, ImageParticle::new));
 
